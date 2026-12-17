@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Isoko Supermarket – Customer Segments</title>
+<style>
+:root {
+  color-scheme: light;
+  --page: #f9f9f9; --surface: #ffffff; --ink: #191919; --ink-2: #666666;
+  --grid: #e7e7e7; --axis: #c2c2c2; --ring: rgba(11,11,11,0.10); --muted-dot: #c9c9c9;
+  --seg-0: #257de0; --seg-1: #f47230; --seg-2: #00b894; --seg-3: #f2a600;
+  --div-neg: 37,125,224; --div-mid: 239,239,239; --div-pos: 236,70,71;
+  --accent: #257de0; --error: #dc3c3d;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --page: #0b0b0b; --surface: #191919; --ink: #efefef; --ink-2: #9c9c9c;
+    --grid: #303030; --axis: #474747; --ring: rgba(255,255,255,0.10); --muted-dot: #3d3d3d;
+    --seg-0: #338ced; --seg-1: #e76624; --seg-2: #00a888; --seg-3: #d28e05;
+    --div-neg: 51,140,237; --div-mid: 56,56,56; --div-pos: 235,98,99;
+    --accent: #338ced;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink);
+  font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+header { padding: 28px 24px 8px; max-width: 1200px; margin: 0 auto; }
+header h1 { margin: 0 0 4px; font-size: 26px; }
+header p { margin: 0; color: var(--ink-2); max-width: 760px; }
+nav { position: sticky; top: 0; z-index: 5; background: var(--page); border-bottom: 1px solid var(--ring); }
+nav div { max-width: 1200px; margin: 0 auto; padding: 8px 24px; display: flex; gap: 18px; flex-wrap: wrap; }
+nav a { color: var(--ink-2); text-decoration: none; font-size: 14px; }
+nav a:hover { color: var(--ink); }
+main { max-width: 1200px; margin: 0 auto; padding: 16px 24px 48px; }
+section { margin-top: 32px; }
+h2 { font-size: 20px; margin: 0 0 4px; }
+.sub { color: var(--ink-2); margin: 0 0 14px; font-size: 14px; }
+.card { background: var(--surface); border: 1px solid var(--ring); border-radius: 12px; padding: 18px; }
+.grid { display: grid; gap: 16px; }
+.g4 { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.g2 { grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); }
+@media (max-width: 520px) { .g2 { grid-template-columns: 1fr; } }
+.tiles { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); margin-top: 16px; }
+.tile .label { color: var(--ink-2); font-size: 13px; }
+.tile .value { font-size: 28px; font-weight: 600; margin-top: 2px; }
+.tile .note { color: var(--ink-2); font-size: 12px; }
+.seg-card { border-top: 4px solid; }
+.seg-card h3 { margin: 0 0 6px; font-size: 16px; }
+.seg-card .big { font-size: 24px; font-weight: 600; }
+.seg-card .muted { color: var(--ink-2); font-size: 13px; }
+.seg-card .action { margin-top: 10px; font-size: 14px; }
+.seg-card.hl { box-shadow: 0 0 0 2px var(--ink); }
+.swatch { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: baseline; }
+svg { display: block; width: 100%; height: auto; overflow: visible; }
+svg text { fill: var(--ink-2); font-size: 12px; font-family: inherit; }
+svg .ink { fill: var(--ink); }
+.chart-title { font-weight: 600; margin: 0 0 2px; }
+details { margin-top: 10px; font-size: 14px; }
+summary { cursor: pointer; color: var(--ink-2); }
+table { border-collapse: collapse; width: 100%; font-size: 13px; font-variant-numeric: tabular-nums; }
+th, td { padding: 6px 8px; text-align: right; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; }
+th { color: var(--ink-2); font-weight: 600; }
+td.left, th.left { text-align: left; }
+.scroll { overflow-x: auto; }
+.heat td { text-align: center; }
+form .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+label { display: block; font-size: 13px; color: var(--ink-2); }
+input, select, button { font: inherit; }
+input[type=number], input[type=search], select {
+  width: 100%; margin-top: 4px; padding: 7px 9px; border-radius: 8px;
+  border: 1px solid var(--axis); background: var(--surface); color: var(--ink); }
+button { padding: 8px 16px; border-radius: 8px; border: 1px solid var(--accent);
+  background: var(--accent); color: #fff; cursor: pointer; font-weight: 600; }
+button.ghost { background: transparent; color: var(--ink); border-color: var(--axis); font-weight: 500; }
+button:disabled { opacity: .5; cursor: default; }
+.row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.result { margin-top: 16px; padding: 14px 16px; border-radius: 10px; border: 1px solid var(--ring); border-left: 6px solid; }
+.result h3 { margin: 0 0 4px; }
+.error { color: var(--error); margin-top: 10px; }
+.legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; color: var(--ink-2); margin: 6px 0 10px; }
+#tip { position: fixed; pointer-events: none; z-index: 20; background: var(--surface); color: var(--ink);
+  border: 1px solid var(--ring); border-radius: 8px; padding: 8px 10px; font-size: 13px;
+  box-shadow: 0 4px 16px rgba(0,0,0,.15); display: none; max-width: 260px; }
+#tip b { display: block; margin-bottom: 2px; }
+.pager { display: flex; gap: 8px; align-items: center; margin-top: 10px; color: var(--ink-2); font-size: 13px; }
+#quality th, #quality td { text-align: left; white-space: normal; }
+.report p, .report li { max-width: 820px; }
+th.sortable { cursor: pointer; user-select: none; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Isoko Supermarket: customer segments</h1>
+  <p>Unsupervised learning (Question 1). K-Means groups 300 customers into four segments so that each segment gets its own promotion. Hierarchical clustering and PCA confirm the result.</p>
+</header>
+<nav><div>
+  <a href="#overview">Overview</a><a href="#predict">Segment a customer</a><a href="#segments">Segments</a>
+  <a href="#k">Choosing k</a><a href="#pca">PCA</a><a href="#compare">K-Means vs hierarchical</a>
+  <a href="#customers">All customers</a><a href="#report">Report</a>
+</div></nav>
+<main>
+  <section id="overview" style="margin-top:8px">
+    <div class="tiles" id="tiles"></div>
+  </section>
+
+  <section id="segments">
+    <h2>The four segments</h2>
+    <p class="sub">Clusters are numbered by average income, from lowest (0) to highest (3).</p>
+    <div class="grid g4" id="segCards"></div>
+  </section>
+
+  <section id="predict">
+    <h2>Segment a customer</h2>
+    <p class="sub">Enter a customer's details to get their segment and the recommended promotion. If you leave Age, Income or Distance empty, the training median is used.</p>
+    <div class="card">
+      <form id="predictForm">
+        <div class="fields" id="fields"></div>
+        <div class="row" style="margin-top:14px">
+          <button type="submit" id="predictBtn">Find segment</button>
+          <button type="button" class="ghost" id="randomBtn">Fill with a real customer</button>
+        </div>
+      </form>
+      <div id="predictOut" aria-live="polite"></div>
+      <hr style="border:none;border-top:1px solid var(--grid);margin:20px 0">
+      <p class="chart-title">Segment many customers from a CSV file</p>
+      <p class="sub" style="margin-bottom:8px">The CSV needs the columns: <code id="colList"></code> (CustomerID optional).</p>
+      <div class="row">
+        <input type="file" id="csvFile" accept=".csv,text/csv">
+        <button type="button" class="ghost" id="csvDownload" disabled>Download results</button>
+      </div>
+      <div id="csvOut"></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="grid g2">
+      <div class="card">
+        <p class="chart-title">Customers in each segment</p>
+        <p class="sub">K-Means, k = 4, 300 customers</p>
+        <div id="sizeChart"></div>
+      </div>
+      <div class="card">
+        <p class="chart-title">Segment profiles compared with the average customer</p>
+        <p class="sub">Standardised mean per feature: red is above average, blue is below</p>
+        <div class="scroll" id="heat"></div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <p class="chart-title">Average values per segment</p>
+      <div class="scroll" id="profileTable"></div>
+    </div>
+  </section>
+
+  <section id="k">
+    <h2>Choosing the number of clusters</h2>
+    <p class="sub" id="kNote"></p>
+    <div class="grid g2">
+      <div class="card"><p class="chart-title">Elbow method: inertia (WCSS)</p><p class="sub">Lower is tighter clusters; the bend is at k = 4</p><div id="elbow"></div></div>
+      <div class="card"><p class="chart-title">Silhouette score</p><p class="sub">Higher is better separated</p><div id="sil"></div></div>
+    </div>
+    <details class="card" style="margin-top:16px"><summary>Show all scores as a table</summary><div class="scroll" id="kTable"></div></details>
+  </section>
+
+  <section id="pca">
+    <h2>Principal Component Analysis</h2>
+    <p class="sub" id="pcaNote"></p>
+    <div class="card">
+      <p class="chart-title">Segments in PCA space</p>
+      <p class="sub">Each panel highlights one segment; the other customers are grey. Hover a point for details. A customer you segment above appears as a black ring.</p>
+      <div class="grid g4" id="scatter" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr))"></div>
+    </div>
+    <div class="grid g2" style="margin-top:16px">
+      <div class="card"><p class="chart-title">Variance explained by each component</p>
+        <div class="legend"><span><span class="swatch" style="background:var(--seg-0)"></span>Individual</span><span><span class="swatch" style="background:var(--ink)"></span>Cumulative</span></div>
+        <div id="variance"></div></div>
+      <div class="card"><p class="chart-title">Feature loadings on PC1 and PC2</p><p class="sub" id="pcNames"></p><div class="scroll" id="loadings"></div></div>
+    </div>
+  </section>
+
+  <section id="compare">
+    <h2>K-Means vs hierarchical clustering</h2>
+    <p class="sub" id="cmpNote"></p>
+    <div class="grid g2">
+      <div class="card"><p class="chart-title">Quality scores</p><div class="scroll" id="cmpTable"></div></div>
+      <div class="card"><p class="chart-title">Cross-tabulation (rows K-Means, columns hierarchical)</p><div class="scroll" id="crossTable"></div></div>
+    </div>
+    <div class="card" style="margin-top:16px"><p class="chart-title">Data quality and cleaning</p><div id="quality"></div></div>
+  </section>
+
+  <section id="customers">
+    <h2>All customers</h2>
+    <p class="sub">Cleaned data (duplicates removed, missing values filled with the median) and the segment of each customer.</p>
+    <div class="card">
+      <div class="row" style="margin-bottom:10px">
+        <input type="search" id="search" placeholder="Search ID or district" style="max-width:240px;margin:0">
+        <select id="segFilter" style="max-width:280px;margin:0"><option value="">All segments</option></select>
+        <button type="button" class="ghost" id="dlAll">Download CSV</button>
+        <span class="sub" style="margin:0" id="count"></span>
+      </div>
+      <div class="scroll" id="custTable"></div>
+      <div class="pager"><button class="ghost" id="prev">Previous</button><span id="pageInfo"></span><button class="ghost" id="next">Next</button></div>
+    </div>
+  </section>
+
+  <section id="report" class="report">
+    <h2>Report to the manager</h2>
+    <div class="card" id="reportBody"></div>
+  </section>
+</main>
+<div id="tip" role="tooltip"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const NS = 'http://www.w3.org/2000/svg';
+const fmt = (v, d = 0) => v == null ? '—' : Number(v).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+const segColor = c => `var(--seg-${c})`;
+const esc = s => String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+const LABELS = { Age: 'Age (years)', MonthlyIncome_RWF: 'Monthly income (RWF)', VisitsPerMonth: 'Visits per month',
+  AvgBasket_RWF: 'Average basket (RWF)', MoMoPayment_Percent: 'Mobile Money payments (%)', Distance_km: 'Distance (km)',
+  Membership_Months: 'Membership (months)' };
+const SHORT = { Age: 'Age', MonthlyIncome_RWF: 'Income', VisitsPerMonth: 'Visits', AvgBasket_RWF: 'Basket',
+  MoMoPayment_Percent: 'MoMo %', Distance_km: 'Distance', Membership_Months: 'Membership' };
+let D, predicted = null;
+
+function el(tag, attrs = {}, parent) {
+  const n = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+  if (parent) parent.appendChild(n);
+  return n;
+}
+const tip = $('#tip');
+function showTip(html, x, y) {
+  tip.innerHTML = html; tip.style.display = 'block';
+  const r = tip.getBoundingClientRect();
+  tip.style.left = Math.min(x + 14, innerWidth - r.width - 8) + 'px';
+  tip.style.top = Math.max(8, y - r.height - 10) + 'px';
+}
+const hideTip = () => tip.style.display = 'none';
+function tipAt(node, html) {
+  const show = e => {
+    const b = node.getBoundingClientRect();
+    showTip(html, e && e.clientX != null ? e.clientX : b.right, e && e.clientY != null ? e.clientY : b.top);
+  };
+  node.addEventListener('mousemove', show); node.addEventListener('mouseleave', hideTip);
+  node.setAttribute('tabindex', '0'); node.addEventListener('focus', () => show()); node.addEventListener('blur', hideTip);
+}
+function nice(min, max, n = 5) {
+  const step0 = (max - min) / n, mag = Math.pow(10, Math.floor(Math.log10(step0)));
+  const step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => s >= step0);
+  const lo = Math.floor(min / step) * step, hi = Math.ceil(max / step) * step, ticks = [];
+  for (let t = lo; t <= hi + step / 2; t += step) ticks.push(+t.toFixed(10));
+  return { lo, hi, ticks };
+}
+function table(head, rows, cls = '') {
+  return `<table class="${cls}"><thead><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>` +
+    rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('') + '</tbody></table>';
+}
+const segLabel = c => `<span class="swatch" style="background:${segColor(c)}"></span>${esc(D.segments[c].name)}`;
+
+/* ---------- Overview ---------- */
+function renderOverview() {
+  const m = D.metrics, q = D.quality;
+  const tiles = [
+    ['Customers analysed', fmt(q.rows_clean), `${q.rows_raw} rows, ${q.duplicates} duplicates removed`],
+    ['Segments', D.k_chosen, 'K-Means, k = 4'],
+    ['Silhouette score', fmt(m.silhouette_kmeans, 3), '−1 to 1, higher is better'],
+    ['Agreement with hierarchical', fmt(m.ari, 3), 'Adjusted Rand Index (1 = identical)'],
+    ['Variance kept by 2 PCs', fmt(D.pca.cumulative[1], 1) + '%', `${D.pca.n_80} components keep ≥ 80%`],
+  ];
+  $('#tiles').innerHTML = tiles.map(([l, v, n]) =>
+    `<div class="card tile"><div class="label">${l}</div><div class="value">${v}</div><div class="note">${n}</div></div>`).join('');
+  $('#segCards').innerHTML = D.segments.map(s => `
+    <div class="card seg-card" id="seg-${s.id}" style="border-top-color:${segColor(s.id)}">
+      <div class="muted">Cluster ${s.id}</div>
+      <h3>${esc(s.name)}</h3>
+      <div><span class="big">${s.size}</span> <span class="muted">customers · ${fmt(s.percent, 0)}%</span></div>
+      <div class="muted" style="margin-top:6px">${esc(s.traits)}</div>
+      <div class="action"><b>Action:</b> ${esc(s.action)}</div>
+    </div>`).join('');
+}
+
+/* ---------- Segment sizes: horizontal bars ---------- */
+function renderSizes() {
+  const W = 520, rowH = 44, L = 210, R = 70, H = D.segments.length * rowH + 10;
+  const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Customers per segment' });
+  const max = Math.max(...D.segments.map(s => s.size));
+  D.segments.forEach((s, i) => {
+    const y = i * rowH + 8, w = (W - L - R) * s.size / max;
+    el('text', { x: L - 10, y: y + 17, 'text-anchor': 'end', class: 'ink' }, svg).textContent = s.name;
+    const bar = el('path', { d: `M${L},${y + 4} h${w - 4} a4,4 0 0 1 4,4 v12 a4,4 0 0 1 -4,4 h${-(w - 4)} z`, fill: segColor(s.id) }, svg);
+    el('text', { x: L + w + 8, y: y + 17, class: 'ink' }, svg).textContent = `${s.size} · ${fmt(s.percent, 0)}%`;
+    const hit = el('rect', { x: 0, y, width: W, height: rowH - 4, fill: 'transparent' }, svg);
+    tipAt(hit, `<b>${esc(s.name)}</b>${s.size} customers (${fmt(s.percent, 1)}%)`);
+  });
+  el('line', { x1: L, x2: L, y1: 4, y2: H - 4, stroke: 'var(--axis)' }, svg);
+  $('#sizeChart').replaceChildren(svg);
+}
+
+/* ---------- Heatmap + profile table ---------- */
+function divColor(z, lim = 1.6) {
+  const t = Math.max(-1, Math.min(1, z / lim));
+  const css = getComputedStyle(document.documentElement);
+  const mid = css.getPropertyValue('--div-mid').split(',').map(Number);
+  const end = css.getPropertyValue(t < 0 ? '--div-neg' : '--div-pos').split(',').map(Number);
+  const a = Math.abs(t), c = mid.map((m, i) => Math.round(m + (end[i] - m) * a));
+  const lum = (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) / 255;
+  return { bg: `rgb(${c.join(',')})`, fg: lum > 0.55 ? '#191919' : '#ffffff' };
+}
+function renderProfiles() {
+  const F = D.features;
+  $('#heat').innerHTML = `<table class="heat"><thead><tr><th class="left">Segment</th>${F.map(f => `<th>${SHORT[f]}</th>`).join('')}</tr></thead><tbody>` +
+    D.segments.map(s => `<tr><td class="left">${segLabel(s.id)}</td>${F.map(f => {
+      const c = divColor(s.z[f]);
+      return `<td style="background:${c.bg};color:${c.fg}" title="${SHORT[f]}: ${s.z[f] > 0 ? '+' : ''}${s.z[f]} SD from average">${s.z[f] > 0 ? '+' : ''}${fmt(s.z[f], 2)}</td>`;
+    }).join('')}</tr>`).join('') + '</tbody></table>';
+  const dists = Object.keys(D.segments[0].districts);
+  $('#profileTable').innerHTML = table(
+    ['Segment', 'Size', ...F.map(f => LABELS[f]), '% female', ...dists.map(d => `% ${d}`)],
+    D.segments.map(s => [segLabel(s.id), s.size,
+      ...F.map(f => fmt(s.means[f], f === 'Distance_km' ? 1 : 0)), fmt(s.female_pct), ...dists.map(d => fmt(s.districts[d]))]));
+}
+
+/* ---------- Line chart (choosing k) ---------- */
+function lineChart(target, pts, { fmtY, mark, label }) {
+  const W = 480, H = 250, m = { l: 56, r: 16, t: 16, b: 40 };
+  const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': label });
+  const ys = pts.map(p => p.y), sc = nice(Math.min(...ys), Math.max(...ys), 4);
+  const xs = pts.map(p => p.x), x0 = Math.min(...xs), x1 = Math.max(...xs);
+  const X = v => m.l + (v - x0) / (x1 - x0) * (W - m.l - m.r);
+  const Y = v => H - m.b - (v - sc.lo) / (sc.hi - sc.lo) * (H - m.t - m.b);
+  sc.ticks.forEach(t => {
+    el('line', { x1: m.l, x2: W - m.r, y1: Y(t), y2: Y(t), stroke: 'var(--grid)' }, svg);
+    el('text', { x: m.l - 8, y: Y(t) + 4, 'text-anchor': 'end' }, svg).textContent = fmtY(t);
+  });
+  el('line', { x1: m.l, x2: W - m.r, y1: H - m.b, y2: H - m.b, stroke: 'var(--axis)' }, svg);
+  xs.forEach(v => el('text', { x: X(v), y: H - m.b + 18, 'text-anchor': 'middle' }, svg).textContent = v);
+  el('text', { x: (m.l + W - m.r) / 2, y: H - 4, 'text-anchor': 'middle' }, svg).textContent = 'Number of clusters (k)';
+  el('line', { x1: X(mark), x2: X(mark), y1: m.t, y2: H - m.b, stroke: 'var(--ink-2)', 'stroke-width': 1 }, svg);
+  el('text', { x: X(mark) + 6, y: m.t + 10, class: 'ink' }, svg).textContent = `chosen k = ${mark}`;
+  el('path', { d: pts.map((p, i) => `${i ? 'L' : 'M'}${X(p.x)},${Y(p.y)}`).join(''), fill: 'none',
+    stroke: 'var(--seg-0)', 'stroke-width': 2, 'stroke-linejoin': 'round' }, svg);
+  pts.forEach(p => {
+    const big = p.x === mark;
+    el('circle', { cx: X(p.x), cy: Y(p.y), r: big ? 6 : 4, fill: 'var(--seg-0)', stroke: 'var(--surface)', 'stroke-width': 2 }, svg);
+    if (big) el('text', { x: X(p.x) + 9, y: Y(p.y) - 9, class: 'ink' }, svg).textContent = fmtY(p.y);
+    const hit = el('circle', { cx: X(p.x), cy: Y(p.y), r: 14, fill: 'transparent' }, svg);
+    tipAt(hit, `<b>k = ${p.x}</b>${label}: ${fmtY(p.y, true)}`);
+  });
+  target.replaceChildren(svg);
+}
+function renderK() {
+  const kt = D.k_table, at = k => kt.find(r => r.k === k);
+  lineChart($('#elbow'), kt.map(r => ({ x: r.k, y: r.inertia })), { fmtY: v => fmt(v), mark: 4, label: 'Inertia' });
+  lineChart($('#sil'), kt.map(r => ({ x: r.k, y: r.silhouette })), { fmtY: (v, full) => fmt(v, full ? 3 : 2), mark: 4, label: 'Silhouette' });
+  $('#kNote').textContent = `The methods disagree: silhouette (${fmt(at(3).silhouette, 3)} at k = 3) and Davies-Bouldin prefer 3, `
+    + `while the elbow and Calinski-Harabasz point to 4. k = 4 was chosen because it separates middle-income from high-income customers, who need different offers.`;
+  $('#kTable').innerHTML = table(['k', 'Inertia', 'Silhouette ↑', 'Davies-Bouldin ↓', 'Calinski-Harabasz ↑'],
+    kt.map(r => [r.k === 4 ? `<b>${r.k}</b>` : r.k, fmt(r.inertia, 1), fmt(r.silhouette, 3), fmt(r.davies_bouldin, 3), fmt(r.calinski_harabasz, 1)]));
+}
+
+/* ---------- PCA scatter: small multiples ---------- */
+function renderScatter() {
+  const C = D.customers, W = 300, H = 250, m = { l: 34, r: 10, t: 10, b: 30 };
+  const allX = C.map(c => c.PC1).concat(predicted ? [predicted.PC1] : []);
+  const allY = C.map(c => c.PC2).concat(predicted ? [predicted.PC2] : []);
+  const sx = nice(Math.min(...allX), Math.max(...allX), 4), sy = nice(Math.min(...allY), Math.max(...allY), 4);
+  const X = v => m.l + (v - sx.lo) / (sx.hi - sx.lo) * (W - m.l - m.r);
+  const Y = v => H - m.b - (v - sy.lo) / (sy.hi - sy.lo) * (H - m.t - m.b);
+  const wrap = $('#scatter'); wrap.innerHTML = '';
+  D.segments.forEach(s => {
+    const box = document.createElement('div');
+    box.innerHTML = `<div style="font-size:14px;font-weight:600;margin-bottom:4px">${segLabel(s.id)}</div>`;
+    const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': `${s.name} in PCA space` });
+    sx.ticks.forEach(t => { el('line', { x1: X(t), x2: X(t), y1: m.t, y2: H - m.b, stroke: 'var(--grid)' }, svg);
+      el('text', { x: X(t), y: H - m.b + 14, 'text-anchor': 'middle' }, svg).textContent = t; });
+    sy.ticks.forEach(t => { el('line', { x1: m.l, x2: W - m.r, y1: Y(t), y2: Y(t), stroke: 'var(--grid)' }, svg);
+      el('text', { x: m.l - 6, y: Y(t) + 4, 'text-anchor': 'end' }, svg).textContent = t; });
+    el('text', { x: W - m.r, y: H - 2, 'text-anchor': 'end' }, svg).textContent = 'PC1 →';
+    el('text', { x: m.l + 4, y: m.t + 10 }, svg).textContent = '↑ PC2';
+    C.filter(c => c.Cluster !== s.id).forEach(c => el('circle', { cx: X(c.PC1), cy: Y(c.PC2), r: 3, fill: 'var(--muted-dot)' }, svg));
+    C.filter(c => c.Cluster === s.id).forEach(c => el('circle', { cx: X(c.PC1), cy: Y(c.PC2), r: 4, fill: segColor(s.id), stroke: 'var(--surface)', 'stroke-width': 1.5 }, svg));
+    if (predicted) {
+      el('circle', { cx: X(predicted.PC1), cy: Y(predicted.PC2), r: 8, fill: 'none', stroke: 'var(--ink)', 'stroke-width': 2.5 }, svg);
+      if (predicted.cluster === s.id) el('text', { x: X(predicted.PC1) + 11, y: Y(predicted.PC2) + 4, class: 'ink' }, svg).textContent = 'New customer';
+    }
+    // nearest-point hover layer
+    const hit = el('rect', { x: m.l, y: m.t, width: W - m.l - m.r, height: H - m.t - m.b, fill: 'transparent' }, svg);
+    const ring = el('circle', { r: 7, fill: 'none', stroke: 'var(--ink)', 'stroke-width': 2, visibility: 'hidden' }, svg);
+    hit.addEventListener('mousemove', e => {
+      const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY;
+      const q = p.matrixTransform(svg.getScreenCTM().inverse());
+      let best = null, bd = 400;
+      C.forEach(c => { const d = (X(c.PC1) - q.x) ** 2 + (Y(c.PC2) - q.y) ** 2; if (d < bd) { bd = d; best = c; } });
+      if (!best) { ring.setAttribute('visibility', 'hidden'); return hideTip(); }
+      ring.setAttribute('cx', X(best.PC1)); ring.setAttribute('cy', Y(best.PC2)); ring.setAttribute('visibility', 'visible');
+      showTip(`<b>${esc(best.CustomerID)} · ${esc(D.segments[best.Cluster].name)}</b>Age ${fmt(best.Age)} · income ${fmt(best.MonthlyIncome_RWF)} RWF<br>basket ${fmt(best.AvgBasket_RWF)} RWF · ${fmt(best.VisitsPerMonth)} visits/month<br>PC1 ${fmt(best.PC1, 2)}, PC2 ${fmt(best.PC2, 2)}`, e.clientX, e.clientY);
+    });
+    hit.addEventListener('mouseleave', () => { ring.setAttribute('visibility', 'hidden'); hideTip(); });
+    box.appendChild(svg); wrap.appendChild(box);
+  });
+}
+
+/* ---------- PCA variance + loadings ---------- */
+function renderPCA() {
+  const P = D.pca, n = P.explained.length, W = 480, H = 250, m = { l: 44, r: 12, t: 16, b: 34 };
+  $('#pcaNote').textContent = `PC1 explains ${fmt(P.explained[0], 1)}% and PC2 ${fmt(P.explained[1], 1)}% of the variance. `
+    + `Two components keep ${fmt(P.cumulative[1], 1)}%, above the 80% target, so the 2-D plots below show the clusters faithfully.`;
+  const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Variance explained by component' });
+  const bw = (W - m.l - m.r) / n, Y = v => H - m.b - v / 100 * (H - m.t - m.b), cx = i => m.l + bw * i + bw / 2;
+  [0, 20, 40, 60, 80, 100].forEach(t => { el('line', { x1: m.l, x2: W - m.r, y1: Y(t), y2: Y(t), stroke: 'var(--grid)' }, svg);
+    el('text', { x: m.l - 6, y: Y(t) + 4, 'text-anchor': 'end' }, svg).textContent = t + '%'; });
+  el('line', { x1: m.l, x2: W - m.r, y1: Y(80), y2: Y(80), stroke: 'var(--ink-2)' }, svg);
+  el('text', { x: W - m.r, y: Y(80) - 5, 'text-anchor': 'end' }, svg).textContent = '80% target';
+  P.explained.forEach((v, i) => {
+    const w = bw - 14, x = cx(i) - w / 2, h = Y(0) - Y(v);
+    if (h > 0.5) el('path', { d: `M${x},${Y(0)} v${-(h - 4)} a4,4 0 0 1 4,-4 h${w - 8} a4,4 0 0 1 4,4 v${h - 4} z`, fill: 'var(--seg-0)' }, svg);
+    el('text', { x: cx(i), y: H - m.b + 16, 'text-anchor': 'middle' }, svg).textContent = 'PC' + (i + 1);
+    const hit = el('rect', { x: cx(i) - bw / 2, y: m.t, width: bw, height: H - m.t - m.b, fill: 'transparent' }, svg);
+    tipAt(hit, `<b>PC${i + 1}</b>Explains ${fmt(v, 2)}%<br>Cumulative ${fmt(P.cumulative[i], 2)}%`);
+  });
+  el('path', { d: P.cumulative.map((v, i) => `${i ? 'L' : 'M'}${cx(i)},${Y(v)}`).join(''), fill: 'none', stroke: 'var(--ink)', 'stroke-width': 2 }, svg);
+  P.cumulative.forEach((v, i) => el('circle', { cx: cx(i), cy: Y(v), r: 4, fill: 'var(--ink)', stroke: 'var(--surface)', 'stroke-width': 2, 'pointer-events': 'none' }, svg));
+  el('text', { x: cx(1), y: Y(P.cumulative[1]) - 10, 'text-anchor': 'middle', class: 'ink' }, svg).textContent = fmt(P.cumulative[1], 1) + '%';
+  $('#variance').replaceChildren(svg);
+  $('#pcNames').innerHTML = `<b>PC1:</b> ${esc(P.names[0])} · <b>PC2:</b> ${esc(P.names[1])}`;
+  $('#loadings').innerHTML = `<table class="heat"><thead><tr><th class="left">Feature</th><th>PC1</th><th>PC2</th></tr></thead><tbody>` +
+    D.features.map(f => `<tr><td class="left">${LABELS[f]}</td>${P.loadings[f].map(v => { const c = divColor(v, 0.6);
+      return `<td style="background:${c.bg};color:${c.fg}">${v > 0 ? '+' : ''}${fmt(v, 3)}</td>`; }).join('')}</tr>`).join('') + '</tbody></table>';
+}
+
+/* ---------- Comparison + quality ---------- */
+function renderCompare() {
+  const m = D.metrics, q = D.quality;
+  const moved = m.crosstab.reduce((s, row, i) => s + row.reduce((a, v, j) => a + (i === j ? 0 : v), 0), 0);
+  $('#cmpNote').textContent = `Adjusted Rand Index = ${fmt(m.ari, 3)} (1 means identical groups). Only ${moved} of ${q.rows_clean} customers are placed differently, so the segments do not depend on the method.`;
+  $('#cmpTable').innerHTML = table(['Measure', 'K-Means', 'Hierarchical (Ward)'], [
+    ['Silhouette (higher is better)', fmt(m.silhouette_kmeans, 3), fmt(m.silhouette_hc, 3)],
+    ['Davies-Bouldin (lower is better)', fmt(m.davies_bouldin_kmeans, 3), fmt(m.davies_bouldin_hc, 3)],
+    ['Adjusted Rand Index', fmt(m.ari, 3), '']]);
+  $('#crossTable').innerHTML = table(['K-Means \\ Hierarchical', ...m.crosstab[0].map((_, j) => `HC ${j}`)],
+    m.crosstab.map((row, i) => [segLabel(i), ...row.map((v, j) => i === j ? `<b>${v}</b>` : v)]));
+  const miss = Object.entries(q.missing).map(([k, v]) => `${LABELS[k] || k}: ${v}`).join(', ');
+  $('#quality').innerHTML = table(['Problem', 'Found', 'How it was handled'], [
+    ['Duplicate rows', q.duplicates, 'Removed, so each customer counts once'],
+    ['Missing values', miss, 'Filled with the median: ' + Object.entries(q.medians).map(([k, v]) => `${SHORT[k]} ${fmt(v, 1)}`).join(', ')],
+    ['Very high income, visits and basket', 'kept', 'Valid values; a log transform reduces their effect'],
+    ['Different scales', '7 features', 'Standardised (mean 0, SD 1) before clustering']]);
+}
+
+/* ---------- Customers table ---------- */
+const COLS = ['CustomerID', 'Gender', 'District', ...['Age', 'MonthlyIncome_RWF', 'VisitsPerMonth', 'AvgBasket_RWF', 'MoMoPayment_Percent', 'Distance_km', 'Membership_Months'], 'Cluster'];
+let page = 0, sortKey = 'CustomerID', sortDir = 1; const PER = 20;
+function filtered() {
+  const q = $('#search').value.trim().toLowerCase(), seg = $('#segFilter').value;
+  return D.customers.filter(c => (seg === '' || c.Cluster === +seg) &&
+    (!q || c.CustomerID.toLowerCase().includes(q) || c.District.toLowerCase().includes(q)))
+    .sort((a, b) => {
+      const x = a[sortKey], y = b[sortKey];
+      if (sortKey === 'CustomerID') return sortDir * (parseInt(x.slice(1)) - parseInt(y.slice(1)));
+      return sortDir * (typeof x === 'number' ? x - y : String(x).localeCompare(y));
+    });
+}
+function renderCustomers() {
+  const rows = filtered(), pages = Math.max(1, Math.ceil(rows.length / PER));
+  page = Math.min(page, pages - 1);
+  const head = COLS.map(k => `<th class="sortable ${['CustomerID', 'Gender', 'District', 'Cluster'].includes(k) ? 'left' : ''}" data-k="${k}">${k === 'Cluster' ? 'Segment' : (SHORT[k] || k)}${sortKey === k ? (sortDir > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('');
+  $('#custTable').innerHTML = `<table><thead><tr>${head}</tr></thead><tbody>` + rows.slice(page * PER, page * PER + PER).map(c =>
+    `<tr><td>${esc(c.CustomerID)}</td><td class="left">${esc(c.Gender)}</td><td class="left">${esc(c.District)}</td>` +
+    D.features.map(f => `<td>${fmt(c[f], f === 'Distance_km' ? 1 : 0)}</td>`).join('') +
+    `<td class="left">${segLabel(c.Cluster)}</td></tr>`).join('') + '</tbody></table>';
+  $('#count').textContent = `${rows.length} customers`;
+  $('#pageInfo').textContent = `Page ${page + 1} of ${pages}`;
+  $('#prev').disabled = page === 0; $('#next').disabled = page >= pages - 1;
+  document.querySelectorAll('#custTable th').forEach(th => th.onclick = () => {
+    sortDir = sortKey === th.dataset.k ? -sortDir : 1; sortKey = th.dataset.k; renderCustomers(); });
+}
+function toCSV(rows, cols) {
+  const q = v => /[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : v;
+  return [cols.join(','), ...rows.map(r => cols.map(c => q(r[c] ?? '')).join(','))].join('\n');
+}
+function download(name, text) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv' })); a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+/* ---------- Prediction ---------- */
+const DEFAULTS = { Age: 30, MonthlyIncome_RWF: 250000, VisitsPerMonth: 8, AvgBasket_RWF: 12000, MoMoPayment_Percent: 60, Distance_km: 3, Membership_Months: 12 };
+function renderForm() {
+  $('#fields').innerHTML = D.features.map(f => `<label>${LABELS[f]}<input type="number" step="any" min="0" name="${f}" value="${DEFAULTS[f]}" ${['Age', 'MonthlyIncome_RWF', 'Distance_km'].includes(f) ? '' : 'required'}></label>`).join('');
+  $('#colList').textContent = D.features.join(', ');
+}
+async function callPredict(body) {
+  const r = await fetch('/api/predict', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error || 'Request failed');
+  return j;
+}
+$('#predictForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const body = Object.fromEntries(new FormData(e.target).entries());
+  $('#predictBtn').disabled = true;
+  try {
+    const r = await callPredict(body);
+    predicted = r;
+    const s = D.segments[r.cluster];
+    $('#predictOut').innerHTML = `<div class="result" style="border-left-color:${segColor(r.cluster)}">
+      <div class="sub" style="margin:0">Cluster ${r.cluster}</div><h3>${esc(r.segment)}</h3>
+      <div>${esc(r.traits)}</div><div style="margin-top:6px"><b>Recommended action:</b> ${esc(r.action)}</div>
+      <div class="sub" style="margin:6px 0 0">Distance to the segment centre: ${fmt(r.distance_to_centroid, 2)} (standardised units) · this segment holds ${s.size} of ${D.quality.rows_clean} customers.
+      ${r.filled_with_median ? ` Filled with the median: ${r.filled_with_median.map(f => SHORT[f]).join(', ')}.` : ''}
+      <a href="#pca">See them in the PCA plot</a></div></div>`;
+    document.querySelectorAll('.seg-card').forEach(c => c.classList.toggle('hl', c.id === `seg-${r.cluster}`));
+    renderScatter();
+  } catch (err) {
+    $('#predictOut').innerHTML = `<div class="error">${esc(err.message)}</div>`;
+  } finally { $('#predictBtn').disabled = false; }
+});
+$('#randomBtn').addEventListener('click', () => {
+  const c = D.customers[Math.floor(Math.random() * D.customers.length)];
+  D.features.forEach(f => $(`[name=${f}]`).value = c[f]);
+  $('#predictOut').innerHTML = `<div class="sub" style="margin-top:12px">Filled with ${esc(c.CustomerID)}, who is in <b>${esc(D.segments[c.Cluster].name)}</b>. Press "Find segment" to check the model.</div>`;
+});
+let csvResults = null;
+$('#csvFile').addEventListener('change', async e => {
+  const file = e.target.files[0]; if (!file) return;
+  const out = $('#csvOut'); out.innerHTML = '<p class="sub">Processing…</p>'; csvResults = null; $('#csvDownload').disabled = true;
+  try {
+    const lines = (await file.text()).replace(/\r/g, '').split('\n').filter(l => l.trim());
+    const head = lines[0].split(',').map(h => h.trim().replace(/^"|"$/g, ''));
+    const missing = D.features.filter(f => !head.includes(f) && !['Age', 'MonthlyIncome_RWF', 'Distance_km'].includes(f));
+    if (missing.length) throw new Error('Missing columns: ' + missing.join(', '));
+    const recs = lines.slice(1).map(l => { const v = l.split(','); return Object.fromEntries(head.map((h, i) => [h, (v[i] ?? '').trim().replace(/^"|"$/g, '')])); });
+    const { results } = await callPredict({ customers: recs });
+    csvResults = recs.map((r, i) => ({ ...r, Cluster: results[i].cluster, Segment: results[i].segment, Action: results[i].action }));
+    const counts = D.segments.map(s => results.filter(r => r.cluster === s.id).length);
+    out.innerHTML = `<p class="sub" style="margin-top:10px">${results.length} customers segmented: ` +
+      D.segments.map(s => `${segLabel(s.id)} ${counts[s.id]}`).join(' &nbsp; ') + '</p>' +
+      `<div class="scroll">${table(['Customer', 'Segment', 'Action'], csvResults.slice(0, 10).map((r, i) => [esc(r.CustomerID || `Row ${i + 1}`), segLabel(r.Cluster), esc(r.Action)]))}</div>` +
+      (results.length > 10 ? '<p class="sub">First 10 shown. Download the results to see all rows.</p>' : '');
+    $('#csvDownload').disabled = false;
+  } catch (err) { out.innerHTML = `<div class="error">${esc(err.message)}</div>`; }
+});
+$('#csvDownload').addEventListener('click', () => csvResults && download('isoko_segmented_upload.csv', toCSV(csvResults, Object.keys(csvResults[0]))));
+
+/* ---------- Report ---------- */
+function renderReport() {
+  const s = D.segments, q = D.quality, miss = Object.values(q.missing).reduce((a, b) => a + b, 0);
+  $('#reportBody').innerHTML = `<p>Isoko gives all customers the same promotions, and few respond. I studied ${q.rows_clean} customers, after removing ${q.duplicates} duplicate records and filling ${miss} missing values. K-Means and hierarchical clustering both found almost the same four segments:</p>
+    <ul>${s.map(x => `<li><b>${esc(x.name)} (${fmt(x.percent, 0)}%)</b>: ${esc(x.traits)}. <i>Action:</i> ${esc(x.action)}.</li>`).join('')}</ul>
+    <p>I recommend testing one promotion per segment and comparing the response with the current promotion.</p>
+    <p><b>Limitations</b></p><ol><li>The data is simulated and does not show which products customers buy or how they responded to past promotions.</li>
+    <li>Choosing 4 clusters is partly a judgement: two of the measures preferred 3.</li></ol>`;
+}
+
+function renderAll() { renderOverview(); renderSizes(); renderProfiles(); renderK(); renderScatter(); renderPCA(); renderCompare(); renderCustomers(); renderReport(); }
+fetch('/api/data').then(r => r.json()).then(d => {
+  D = d;
+  D.segments.forEach(s => $('#segFilter').insertAdjacentHTML('beforeend', `<option value="${s.id}">${esc(s.name)}</option>`));
+  renderForm(); renderAll();
+  ['input', 'change'].forEach(ev => { $('#search').addEventListener(ev, () => { page = 0; renderCustomers(); });
+    $('#segFilter').addEventListener(ev, () => { page = 0; renderCustomers(); }); });
+  $('#prev').onclick = () => { page--; renderCustomers(); };
+  $('#next').onclick = () => { page++; renderCustomers(); };
+  $('#dlAll').onclick = () => download('isoko_customers_segmented.csv',
+    toCSV(filtered().map(c => ({ ...c, Segment: D.segments[c.Cluster].name })), [...COLS, 'Segment']));
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { renderProfiles(); renderPCA(); });
+}).catch(() => { document.querySelector('main').innerHTML = '<p class="error">Could not load the dashboard data.</p>'; });
+</script>
+</body>
+</html>
